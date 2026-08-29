@@ -4,8 +4,8 @@ from django.contrib.auth.base_user import BaseUserManager
 
 
 class UserRole(models.TextChoices):
-    BUYER = "buyer", "نانوا"
-    SELLER = "seller", "خریدار"
+    BUYER = "buyer", "خریدار"
+    SELLER = "seller", "نانوا"
 
 
 class UserManager(BaseUserManager):
