@@ -1,9 +1,11 @@
 from allauth.account.decorators import secure_admin_login
+
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import admin as auth_admin
 from django.utils.translation import gettext_lazy as _
 
+from .forms import UserChangeForm, UserCreationForm
 from .models import User
 
 if settings.DJANGO_ADMIN_FORCE_ALLAUTH:
@@ -15,6 +17,9 @@ if settings.DJANGO_ADMIN_FORCE_ALLAUTH:
 
 @admin.register(User)
 class UserAdmin(auth_admin.UserAdmin):
+    form = UserChangeForm
+    add_form = UserCreationForm
+
     fieldsets = (
         (None, {"fields": ("password",)}),
         (
@@ -35,5 +40,18 @@ class UserAdmin(auth_admin.UserAdmin):
         ),
         (_("Important dates"), {"fields": ("last_login", "date_joined")}),
     )
-    list_display = ["first_name", "last_name", "is_superuser"]
+
+    # THIS is the one that was breaking the "add" page
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": ("phone_number", "password1", "password2"),
+            },
+        ),
+    )
+
+    list_display = ["phone_number", "first_name", "last_name", "is_superuser"]
+    search_fields = ["phone_number", "first_name", "last_name"]
     ordering = ("-date_joined",)

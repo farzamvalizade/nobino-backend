@@ -5,7 +5,7 @@ from django.db import models
 
 
 class Bread(models.Model):
-    name = models.CharField(max_length=100, name="نام")
+    name = models.CharField(max_length=100, verbose_name="نام")
     slug = models.SlugField(unique=True, verbose_name="آدرس")
 
     is_active = models.BooleanField(default=True)

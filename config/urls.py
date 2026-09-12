@@ -19,11 +19,10 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     # User management
     path("api/users/", include("nobino.users.urls", namespace="users")),
-    path("api/", include("nobino.bakeries.urls", namespace="users")),
-    path("api/orders/", include("nobino.orders.urls", namespace="users")),
+    path("api/", include("nobino.bakeries.urls", namespace="bakeries")),
+    path("api/orders/", include("nobino.orders.urls", namespace="orders")),
+    path("api/sellers/", include("nobino.sellers.urls", namespace="sellers")),
     path("accounts/", include("allauth.urls")),
-    # Your stuff: custom urls includes go here
-    # ...
     # Media files
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
 ]

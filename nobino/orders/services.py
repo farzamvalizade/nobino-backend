@@ -19,8 +19,7 @@ from .models import (
 )
 
 ACTIVE_ORDER_STATUSES = [
-    OrderStatus.PENDING,
-    OrderStatus.APPROVED,
+    OrderStatus.PREPARING,
 ]
 
 
@@ -51,8 +50,6 @@ def _check_daily_capacity(
     requested_quantity,
     date,
 ):
-    used_quantity = 0
-
     productions = OrderProduction.objects.filter(
         order_item__order__bakery=bakery_bread.bakery,
         order_item__bread=bakery_bread.bread,
@@ -108,13 +105,11 @@ def _schedule_bread(
     remaining_quantity = quantity
     latest_pickup = start_time
 
-    # We try to fill the earliest available slots.
+    # Try to fill the earliest available slots.
     while remaining_quantity > 0:
-
         best_slot = None
 
         for oven in ovens:
-
             slot = _find_next_oven_slot(
                 oven=oven,
                 bread=bread,
@@ -158,7 +153,8 @@ def _schedule_bread(
 
         remaining_quantity -= amount
 
-        # Next search starts after this slot.
+        # Continue searching after this oven's
+        # production slot.
         start_time = best_slot["scheduled_at"] + timedelta(
             minutes=oven.duration_minutes
         )
@@ -186,7 +182,6 @@ def _find_next_oven_slot(
         return None
 
     for working_hour in working_hours:
-
         shift_start = timezone.make_aware(
             datetime.combine(
                 start_time.date(),
@@ -203,7 +198,7 @@ def _find_next_oven_slot(
             timezone.get_current_timezone(),
         )
 
-        # If this shift already ended.
+        # This shift has already ended.
         if shift_end <= start_time:
             continue
 
@@ -213,21 +208,7 @@ def _find_next_oven_slot(
         )
 
         # If we're already inside the shift,
-        # don't put the order into an oven that
-        # has already started baking.
-        if candidate == shift_start and start_time > shift_start:
-            candidate = _next_slot(
-                shift_start,
-                start_time,
-                oven.duration_minutes,
-            )
-
-        # If candidate is exactly the shift start,
-        # that's a valid slot.
-        if candidate < shift_start:
-            candidate = shift_start
-
-        # Align candidate with the oven's schedule.
+        # find the next valid oven slot.
         if candidate > shift_start:
             candidate = _next_slot(
                 shift_start,
@@ -235,13 +216,17 @@ def _find_next_oven_slot(
                 oven.duration_minutes,
             )
 
-        if candidate >= shift_end:
+        # If candidate is before the shift start,
+        # start from the shift start.
+        if candidate < shift_start:
+            candidate = shift_start
+
+        # The oven must be able to finish baking
+        # before the working shift ends.
+        if candidate + timedelta(minutes=oven.duration_minutes) > shift_end:
             continue
 
-        # -------------------------------------------------
-        # Check existing production at this slot
-        # -------------------------------------------------
-
+        # Check existing production at this slot.
         used_capacity = (
             OrderProduction.objects.filter(
                 oven=oven,
@@ -291,6 +276,8 @@ def create_order(
     - oven duration
     - next available production slots
     - concurrent orders
+
+    New orders start with PREPARING status.
     """
 
     with transaction.atomic():
@@ -371,7 +358,7 @@ def create_order(
         order = Order.objects.create(
             buyer=buyer,
             bakery=bakery,
-            status=OrderStatus.PENDING,
+            status=OrderStatus.PREPARING,
             pickup_at=now,
         )
 
@@ -382,7 +369,6 @@ def create_order(
         # -------------------------------------------------
 
         for item in validated_items:
-
             bakery_bread = item["bakery_bread"]
             quantity = item["quantity"]
 

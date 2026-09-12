@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 
 from nobino.users.permissions import IsBuyer
+from nobino.orders.models import OrderStatus
 
 from .models import Order
 from .serializers import (
@@ -119,6 +120,7 @@ class OrderCancelAPIView(APIView):
 
     @transaction.atomic
     def post(self, request, pk):
+
         try:
             order = Order.objects.select_for_update().get(
                 pk=pk,
@@ -131,13 +133,14 @@ class OrderCancelAPIView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if order.status != "pending":
+        if order.status != OrderStatus.PREPARING:
             return Response(
-                {"detail": ("Only pending orders " "can be canceled.")},
+                {"detail": ("Only orders that are " "being prepared can be canceled.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        order.status = "canceled"
+        order.status = OrderStatus.CANCELED
+
         order.save(
             update_fields=[
                 "status",

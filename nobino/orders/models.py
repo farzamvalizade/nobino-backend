@@ -2,9 +2,9 @@ from django.db import models
 
 
 class OrderStatus(models.TextChoices):
-    PENDING = "pending", "Pending"
-    APPROVED = "approved", "Approved"
-    CANCELED = "canceled", "Canceled"
+    PREPARING = "preparing", "در حال آماده‌سازی"
+    DELIVERED = "delivered", "تحویل داده شده"
+    CANCELED = "canceled", "لغو شده"
 
 
 class Order(models.Model):
@@ -29,7 +29,7 @@ class Order(models.Model):
     status = models.CharField(
         max_length=20,
         choices=OrderStatus.choices,
-        default=OrderStatus.PENDING,
+        default=OrderStatus.PREPARING,
     )
 
     pickup_at = models.DateTimeField()

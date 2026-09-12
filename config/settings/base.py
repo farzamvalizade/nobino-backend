@@ -96,6 +96,7 @@ LOCAL_APPS = [
     "nobino.users.apps.UsersConfig",
     "nobino.bakeries.apps.BakeriesConfig",
     "nobino.orders.apps.OrdersConfig",
+    "nobino.sellers.apps.SellersConfig",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
