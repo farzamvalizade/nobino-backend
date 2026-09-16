@@ -4,68 +4,6 @@ from rest_framework import serializers
 User = get_user_model()
 
 
-class CustomRegisterSerializer(serializers.Serializer):
-    """
-    Registration serializer.
-
-    Every new user is automatically a buyer.
-    """
-
-    first_name = serializers.CharField(
-        max_length=100,
-        required=True,
-    )
-
-    last_name = serializers.CharField(
-        max_length=100,
-        required=True,
-    )
-
-    phone_number = serializers.CharField(
-        max_length=20,
-        required=True,
-    )
-
-    password1 = serializers.CharField(write_only=True, required=True)
-    password2 = serializers.CharField(write_only=True, required=True)
-
-    def validate_phone_number(self, value):
-        value = value.strip()
-
-        if User.objects.filter(phone_number=value).exists():
-            raise serializers.ValidationError("کاربر با این شماره تلفن وجود دارد.")
-
-        return value
-
-    def validate(self, attrs):
-        if attrs["password1"] != attrs["password2"]:
-            raise serializers.ValidationError({"password2": "Passwords do not match."})
-        return attrs
-
-    def get_cleaned_data(self):
-        return {
-            "first_name": self.validated_data.get("first_name"),
-            "last_name": self.validated_data.get("last_name"),
-            "phone_number": self.validated_data.get("phone_number"),
-            "password1": self.validated_data.get("password1"),
-            "password2": self.validated_data.get("password2"),
-        }
-
-    def save(self, request):
-        cleaned_data = self.get_cleaned_data()
-        user = User(
-            first_name=cleaned_data["first_name"],
-            last_name=cleaned_data["last_name"],
-            phone_number=cleaned_data["phone_number"],
-            role="buyer",
-        )
-
-        user.set_password(cleaned_data["password1"])
-        user.save()
-
-        return user
-
-
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -111,3 +49,73 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         )
 
         return instance
+
+
+class BuyerRegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(
+        write_only=True,
+        min_length=8,
+        style={"input_type": "password"},
+    )
+    password2 = serializers.CharField(
+        write_only=True,
+        style={"input_type": "password"},
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "first_name",
+            "last_name",
+            "phone_number",
+            "password",
+            "password2",
+        ]
+
+    def validate_phone_number(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError("Phone number is required.")
+
+        if User.objects.filter(phone_number=value).exists():
+            raise serializers.ValidationError(
+                "A user with this phone number already exists."
+            )
+
+        return value
+
+    def validate_first_name(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError("First name is required.")
+
+        return value
+
+    def validate_last_name(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError("Last name is required.")
+
+        return value
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["password2"]:
+            raise serializers.ValidationError({"password2": "Passwords do not match."})
+
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop("password2")
+
+        password = validated_data.pop("password")
+
+        user = User.objects.create_user(
+            password=password,
+            role="buyer",
+            **validated_data,
+        )
+
+        return user
