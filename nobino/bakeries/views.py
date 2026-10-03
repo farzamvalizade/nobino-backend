@@ -1,26 +1,18 @@
-from django.db.models import Prefetch
-
-from rest_framework.response import Response
-from rest_framework.views import APIView
-from rest_framework import generics
-from rest_framework.permissions import AllowAny
-from rest_framework.filters import SearchFilter, OrderingFilter
 
 from django_filters.rest_framework import DjangoFilterBackend
-
-from .models import (
-    Bakery,
-    Bread,
-    BakeryBread,
-)
-
-from .serializers import (
-    BakeryListSerializer,
-    BakeryDetailSerializer,
-    BreadSerializer,
-)
+from rest_framework import generics
+from rest_framework.filters import OrderingFilter
+from rest_framework.filters import SearchFilter
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .filters import BakeryFilter
+from .models import Bakery
+from .models import Bread
+from .serializers import BakeryDetailSerializer
+from .serializers import BakeryListSerializer
+from .serializers import BreadSerializer
 
 # Create your views here.
 
@@ -55,7 +47,7 @@ class BakeryListAPIView(generics.ListAPIView):
         "name",
         "province",
         "city",
-        "neighbourhood",
+        "neighborhood",
     ]
 
     ordering_fields = [
@@ -160,7 +152,7 @@ class ProvinceListAPIView(APIView):
                     "name": province,
                 }
                 for province in provinces
-            ]
+            ],
         )
 
 
@@ -197,7 +189,7 @@ class CityListAPIView(APIView):
                     "name": city,
                 }
                 for city in cities
-            ]
+            ],
         )
 
 
@@ -247,5 +239,5 @@ class NeighborhoodListAPIView(APIView):
                     "name": neighborhood,
                 }
                 for neighborhood in neighborhoods
-            ]
+            ],
         )
